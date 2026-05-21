@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Connect - Student Chatroom</title>
+    
+    <!-- Redirect to welcome page -->
+    <script>
+        // Check if user has visited before
+        if (!sessionStorage.getItem('visitedWelcome')) {
+            sessionStorage.setItem('visitedWelcome', 'true');
+            window.location.href = 'welcome.html';
+        }
+    </script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Outfit:wght@500;600;700&family=Righteous&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #16213e;
+            --accent: #e94560;
+            --success: #00d9a5;
+            --background: #0f0f1a;
+            --surface: #1f1f3a;
+            --text-primary: #eaeaea;
+            --text-secondary: #8b8b9e;
+            --border: #2d2d4a;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+            --glow: 0 0 20px rgba(233, 69, 96, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        /* Auth Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 15, 26, 0.85);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .auth-modal {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 40px;
+            width: 420px;
+            max-width: 90%;
+            box-shadow: var(--shadow), 0 0 60px rgba(233, 69, 96, 0.1);
+            border: 1px solid var(--border);
+            transform: translateY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .auth-modal.hidden {
+            transform: translateY(20px);
+        }
+
+        .auth-logo {
+            font-family: 'Righteous', cursive;
+            font-size: 32px;
+            text-align: center;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--accent), #ff6b8a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .auth-tagline {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 32px;
+            background: var(--primary);
+            border-radius: 12px;
+            padding: 4px;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 10px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+        }
+
+        .auth-tab.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: var(--glow);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(233, 69, 96, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .form-error {
+            color: var(--accent);
+            font-size: 12px;
+            margin-top: 6px;
+            display: none;
+        }
+
+        .form-error.show {
+            display: block;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent), #ff6b8a);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--glow);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .demo-accounts {
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .demo-accounts p {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .demo-btn {
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+.demo-btn:hover {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .admin-footer {
+            margin-top: 20px;
+            text-align: center;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .admin-link {
+            color: var(--text-secondary);
+            font-size: 13px;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .admin-link:hover {
+            color: var(--accent);
+        }
+
+        /* Main App Layout */
+        .app-container {
+            display: none;
+            height: 100vh;
+        }
+
+        .app-container.active {
+            display: flex;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--primary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-family: 'Righteous', cursive;
+            font-size: 24px;
+            background: linear-gradient(135deg, var(--accent), #ff6b8a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 4px;
+        }
+
+        .tagline {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .user-mini-card {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .user-mini-card:hover {
+            background: var(--surface);
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 16px;
+            position: relative;
+        }
+
+        .user-avatar.small {
+            width: 32px;
+            height: 32px;
+            font-size: 14px;
+            border-radius: 50%;
+        }
+
+        .status-dot {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+        }
+
+        .status-dot.online {
+            background: var(--success);
+        }
+
+        .status-dot.away {
+            background: #ffc107;
+        }
+
+        .status-dot.busy {
+            background: var(--accent);
+        }
+
+        .user-info h4 {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .user-info span {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .rooms-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 0;
+        }
+
+        .room-category {
+            margin-bottom: 8px;
+        }
+
+        .category-header {
+            padding: 8px 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .category-header svg {
+            transition: transform 0.2s ease;
+        }
+
+        .category-header.collapsed svg {
+            transform: rotate(-90deg);
+        }
+
+        .room-item {
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .room-item:hover {
+            background: var(--surface);
+        }
+
+        .room-item.active {
+            background: var(--surface);
+            border-left: 3px solid var(--accent);
+        }
+
+        .room-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--accent);
+        }
+
+        .room-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .room-icon.general { background: rgba(233, 69, 96, 0.2); color: var(--accent); }
+        .room-icon.academic { background: rgba(0, 217, 165, 0.2); color: var(--success); }
+        .room-icon.social { background: rgba(255, 193, 7, 0.2); color: #ffc107; }
+        .room-icon.clubs { background: rgba(156, 39, 176, 0.2); color: #9c27b0; }
+
+        .room-name {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .room-badge {
+            background: var(--accent);
+            color: white;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .room-badge.show {
+            display: block;
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .logout-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Main Chat Area */
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--background);
+        }
+
+        .chat-header {
+            padding: 16px 24px;
+            background: var(--primary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-header-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-room-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .chat-room-details h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .chat-room-details span {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .chat-header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Messages Area */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .message-username {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .message-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-primary);
+            word-wrap: break-word;
+        }
+
+        .message.received .message-text {
+            color: var(--text-secondary);
+        }
+
+        /* Empty State */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            padding: 8px 24px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: none;
+        }
+
+        .typing-indicator.show {
+            display: block;
+        }
+
+        .typing-dots {
+            display: inline-flex;
+            gap: 4px;
+            margin-left: 8px;
+        }
+
+        .typing-dots span {
+            width: 6px;
+            height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(1) { animation-delay: 0s; }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Message Input */
+        .message-input-area {
+            padding: 16px 24px;
+            background: var(--primary);
+            border-top: 1px solid var(--border);
+        }
+
+        .message-input-wrapper {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            transition: border-color 0.2s ease;
+        }
+
+        .message-input-wrapper:focus-within {
+            border-color: var(--accent);
+        }
+
+        .message-input-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .input-action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .input-action-btn:hover {
+            background: var(--primary);
+            color: var(--accent);
+        }
+
+        .message-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            max-height: 120px;
+            padding: 8px 4px;
+            line-height: 1.4;
+        }
+
+        .message-input:focus {
+            outline: none;
+        }
+
+        .message-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--accent);
+            border: none;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: var(--glow);
+        }
+
+        /* Right Panel */
+        .right-panel {
+            width: 260px;
+            background: var(--primary);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .panel-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .online-users-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        .online-user-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .online-user-item:hover {
+            background: var(--surface);
+        }
+
+        .online-user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .online-user-info h4 {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .online-user-info span {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Profile Modal */
+        .profile-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 15, 26, 0.85);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .profile-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .profile-content {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 32px;
+            width: 380px;
+            max-width: 90%;
+            border: 1px solid var(--border);
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .profile-avatar-large {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 600;
+            margin: 0 auto 16px;
+        }
+
+        .profile-header h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 22px;
+            margin-bottom: 4px;
+        }
+
+        .profile-header span {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .profile-form {
+            margin-bottom: 24px;
+        }
+
+        .profile-field {
+            margin-bottom: 16px;
+        }
+
+        .profile-field label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .profile-field input,
+        .profile-field select {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .profile-field input:focus,
+        .profile-field select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .avatar-selection {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .avatar-option {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .avatar-option:hover {
+            transform: scale(1.1);
+        }
+
+        .avatar-option.selected {
+            border-color: var(--accent);
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 12px;
+            background: var(--primary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--text-secondary);
+            color: var(--text-primary);
+        }
+
+        .btn-primary.save {
+            flex: 1;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 1024px) {
+            .right-panel {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: -280px;
+                top: 0;
+                bottom: 0;
+                z-index: 100;
+                transition: left 0.3s ease;
+            }
+
+            .sidebar.show {
+                left: 0;
+            }
+
+            .mobile-menu-btn {
+                display: flex;
+            }
+        }
+
+        .mobile-menu-btn {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-menu-btn {
+                display: flex;
+            }
+        }
+
+        /* Color classes for avatars */
+        .bg-coral { background: linear-gradient(135deg, #e94560, #ff6b8a); }
+        .bg-mint { background: linear-gradient(135deg, #00d9a5, #00f5b8); }
+        .bg-gold { background: linear-gradient(135deg, #ffc107, #ffdb4d); }
+        .bg-purple { background: linear-gradient(135deg, #9c27b0, #ce93d8); }
+        .bg-blue { background: linear-gradient(135deg, #2196f3, #64b5f6); }
+        .bg-orange { background: linear-gradient(135deg, #ff9800, #ffb74d); }
+        .bg-pink { background: linear-gradient(135deg, #e91e63, #f06292); }
+        .bg-teal { background: linear-gradient(135deg, #009688, #4db6ac); }
+    </style>
+</head>
+<body>
+    <!-- Auth Modal -->
+    <div class="modal-overlay" id="authModal">
+        <div class="auth-modal">
+            <div class="auth-logo">Course Connect</div>
+            <p class="auth-tagline">Connect with your campus community</p>
+            
+            <div class="auth-tabs">
+                <div class="auth-tab active" data-tab="login">Login</div>
+                <div class="auth-tab" data-tab="register">Register</div>
+            </div>
+
+            <!-- Login Form -->
+            <form class="auth-form active" id="loginForm">
+                <div class="form-group">
+                    <input type="text" id="loginUsername" placeholder="Username or Email" required>
+                    <div class="form-error" id="loginError"></div>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="loginPassword" placeholder="Password" required>
+                </div>
+                <button type="submit" class="btn-primary">Welcome Back</button>
+                
+            </form>
+
+            <!-- Register Form -->
+            <form class="auth-form" id="registerForm">
+                <div class="form-group">
+                    <input type="text" id="registerUsername" placeholder="Username" required>
+                    <div class="form-error" id="registerError"></div>
+                </div>
+                <div class="form-group">
+                    <input type="email" id="registerEmail" placeholder="Email" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="registerPassword" placeholder="Password" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="registerConfirm" placeholder="Confirm Password" required>
+                </div>
+<button type="submit" class="btn-primary">Create Account</button>
+            </form>
+
+            <!-- Admin Footer Link -->
+            <div class="admin-footer">
+                <a href="admin.html" class="admin-link">Admin Access</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div class="profile-modal" id="profileModal">
+        <div class="profile-content">
+            <div class="profile-header">
+                <div class="profile-avatar-large" id="profileAvatar"></div>
+                <h2 id="profileName"></h2>
+                <span id="profileEmail"></span>
+            </div>
+            
+            <div class="profile-form">
+                <div class="profile-field">
+                    <label>Display Name</label>
+                    <input type="text" id="editName">
+                </div>
+                <div class="profile-field">
+                    <label>Avatar Color</label>
+                    <div class="avatar-selection" id="avatarSelection"></div>
+                </div>
+                <div class="profile-field">
+                    <label>Status</label>
+                    <select id="editStatus">
+                        <option value="online">Online</option>
+                        <option value="away">Away</option>
+                        <option value="busy">Busy</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="profile-actions">
+                <button class="btn-secondary" id="closeProfile">Cancel</button>
+                <button class="btn-primary save" id="saveProfile">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app-container" id="appContainer">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">Course Connect</div>
+                <p class="tagline">Your campus community</p>
+            </div>
+
+            <div class="user-mini-card" id="userCard">
+                <div class="user-avatar" id="userAvatar">
+                    <div class="status-dot online" id="userStatusDot"></div>
+                </div>
+                <div class="user-info">
+                    <h4 id="userDisplayName"></h4>
+                    <span id="userStatusText">Online</span>
+                </div>
+            </div>
+
+            <div class="rooms-section" id="roomsList"></div>
+
+            <div class="sidebar-footer">
+                <a href="../E_Commerce/index.php" target="_blank" class="logout-btn" style="text-decoration: none; margin-bottom: 10px;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <path d="M16 10a4 4 0 0 1-8 0"></path>
+                    </svg>
+                    Campus Marketplace
+                </a>
+                <button class="logout-btn" id="logoutBtn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Sign Out
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Chat -->
+        <main class="chat-main">
+            <header class="chat-header">
+                <div class="chat-header-info">
+                    <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="chat-room-icon" id="chatRoomIcon"></div>
+                    <div class="chat-room-details">
+                        <h2 id="currentRoomName">Select a room</h2>
+                        <span id="currentRoomInfo">Join a conversation</span>
+                    </div>
+                </div>
+                <div class="chat-header-actions">
+                    <button class="icon-btn" title="Search">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="messages-container" id="messagesContainer">
+                <div class="empty-state" id="emptyState">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <h3>Welcome to Course Connect!</h3>
+                    <p>Select a room from the sidebar to start chatting with your campus community.</p>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="typingIndicator">
+                Someone is typing<span class="typing-dots"><span></span><span></span><span></span></span>
+            </div>
+
+            <div class="message-input-area">
+                <div class="message-input-wrapper">
+                    <div class="message-input-actions">
+                        <button class="input-action-btn" title="Add emoji">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                                <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                                <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <textarea class="message-input" id="messageInput" placeholder="Type a message..." rows="1"></textarea>
+                    <button class="send-btn" id="sendBtn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Panel -->
+        <aside class="right-panel">
+            <div class="panel-header">Online Users (<span id="onlineCount">0</span>)</div>
+            <div class="online-users-list" id="onlineUsersList"></div>
+        </aside>
+    </div>
+
+    <script src="realtime-chat.js"></script>
+    <script src="chat-integration.js"></script>
+    <script>
+        // App Data
+        const ROOMS = [
+            { id: 'general', name: 'General', category: 'general', icon: '💬', description: 'General campus discussions' },
+            { id: 'announcements', name: 'Announcements', category: 'general', icon: '📢', description: 'Important campus announcements' },
+            { id: 'campus-events', name: 'Campus Events', category: 'general', icon: '🎉', description: 'Events and activities' },
+            { id: 'computer-science', name: 'Computer Science', category: 'academic', icon: '💻', description: 'CS students unite!' },
+            { id: 'engineering', name: 'Engineering', category: 'academic', icon: '⚙️', description: 'All engineering disciplines' },
+            { id: 'business', name: 'Business', category: 'academic', icon: '📊', description: 'Business school chat' },
+            { id: 'arts', name: 'Arts & Humanities', category: 'academic', icon: '🎨', description: 'Creative minds' },
+            { id: 'music', name: 'Music', category: 'social', icon: '🎵', description: 'Share your tunes' },
+            { id: 'sports', name: 'Sports', category: 'social', icon: '⚽', description: 'Game day discussions' },
+            { id: 'movies', name: 'Movies & TV', category: 'social', icon: '🎬', description: 'Film enthusiasts' },
+            { id: 'gaming', name: 'Gaming', category: 'social', icon: '🎮', description: 'Level up together' },
+            { id: 'student-union', name: 'Student Union', category: 'clubs', icon: '🎓', description: 'Student government' },
+            { id: 'tech-club', name: 'Tech Club', category: 'clubs', icon: '🤖', description: 'Technology enthusiasts' },
+            { id: 'cultural-club', name: 'Cultural Club', category: 'clubs', icon: '🌍', description: 'Celebrate diversity' },
+            { id: 'career-guidance', name: 'Career Guidance', category: 'academic', icon: '🧭', description: 'Internships, resumes, and interviews' }
+        ];
+
+        const AVATAR_COLORS = [
+            { name: 'coral', class: 'bg-coral' },
+            { name: 'mint', class: 'bg-mint' },
+            { name: 'gold', class: 'bg-gold' },
+            { name: 'purple', class: 'bg-purple' },
+            { name: 'blue', class: 'bg-blue' },
+            { name: 'orange', class: 'bg-orange' },
+            { name: 'pink', class: 'bg-pink' },
+            { name: 'teal', class: 'bg-teal' }
+        ];
+
+        const USERS = [
+            { id: 'admin1', username: 'mccraig', email: 'admin@campus.edu', password: '@crtechnol01', avatar: 'gold', status: 'online', isAdmin: true }
+        ];
+
+        // Sample messages for demo
+        const SAMPLE_MESSAGES = {
+            'general': [
+                { id: 1, userId: 'demo1', content: 'Hey everyone! Welcome to the new semester! 🎉', timestamp: Date.now() - 3600000 },
+                { id: 2, userId: 'demo2', content: 'Thanks Alex! Excited to be here. Anyone from CS?', timestamp: Date.now() - 3500000 },
+                { id: 3, userId: 'demo3', content: 'Hey! I\'m in CS. This semester\'s algorithms class is intense 😅', timestamp: Date.now() - 3400000 },
+                { id: 4, userId: 'demo1', content: 'Good luck! I heard the professor changed the curriculum this year', timestamp: Date.now() - 3300000 }
+            ],
+            'computer-science': [
+                { id: 1, userId: 'demo3', content: 'Anyone ready for the hackathon next week?', timestamp: Date.now() - 7200000 },
+                { id: 2, userId: 'demo5', content: 'I\'m in! Been practicing my React skills', timestamp: Date.now() - 7100000 },
+                { id: 3, userId: 'demo2', content: 'Count me in too! What\'s the theme?', timestamp: Date.now() - 7000000 }
+            ],
+            'music': [
+                { id: 1, userId: 'demo4', content: 'Anyone going to the jazz festival this weekend?', timestamp: Date.now() - 10800000 },
+                { id: 2, userId: 'demo1', content: 'I heard there\'s a great lineup! Who\'s performing?', timestamp: Date.now() - 10700000 }
+            ]
+        };
+
+        // App State
+        let currentUser = null;
+        let currentRoom = null;
+        let users = [...USERS];
+        let messages = {};
+        let typingTimeout = null;
+
+        // Initialize app
+        function init() {
+            loadFromStorage();
+            setupEventListeners();
+            checkAuth();
+        }
+
+        // Storage functions
+        function loadFromStorage() {
+            const storedUser = localStorage.getItem('campusConnectUser');
+            const storedMessages = localStorage.getItem('campusConnectMessages');
+            const storedUsers = localStorage.getItem('campusConnectUsers');
+            
+            if (storedUser) {
+                currentUser = JSON.parse(storedUser);
+            }
+            if (storedMessages) {
+                messages = JSON.parse(storedMessages);
+            }
+            if (storedUsers) {
+                users = JSON.parse(storedUsers);
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('campusConnectUser', JSON.stringify(currentUser));
+            localStorage.setItem('campusConnectMessages', JSON.stringify(messages));
+            localStorage.setItem('campusConnectUsers', JSON.stringify(users));
+        }
+
+        // Check authentication
+        function checkAuth() {
+            if (currentUser) {
+                showApp();
+            } else {
+                showAuth();
+            }
+        }
+
+        function showAuth() {
+            document.getElementById('authModal').classList.remove('hidden');
+            document.getElementById('appContainer').classList.remove('active');
+        }
+
+        function showApp() {
+            document.getElementById('authModal').classList.add('hidden');
+            document.getElementById('appContainer').classList.add('active');
+            renderSidebar();
+            renderOnlineUsers();
+            updateUserCard();
+        }
+
+        // Event Listeners
+        function setupEventListeners() {
+            // Auth tabs
+            document.querySelectorAll('.auth-tab').forEach(tab => {
+                tab.addEventListener('click', () => switchAuthTab(tab.dataset.tab));
+            });
+
+            // Login form
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            
+            // Register form
+            document.getElementById('registerForm').addEventListener('submit', handleRegister);
+            
+            // Demo login
+            
+            // Logout
+            document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+            
+            // User card
+            document.getElementById('userCard').addEventListener('click', showProfileModal);
+            
+            // Profile modal
+            document.getElementById('closeProfile').addEventListener('click', hideProfileModal);
+            document.getElementById('saveProfile').addEventListener('click', saveProfile);
+            
+            // Send message
+            document.getElementById('sendBtn').addEventListener('click', sendMessage);
+            document.getElementById('messageInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Typing indicator
+            document.getElementById('messageInput').addEventListener('input', handleTyping);
+
+            // Mobile menu
+            document.getElementById('mobileMenuBtn').addEventListener('click', toggleMobileMenu);
+        }
+
+        // Auth functions
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            
+            document.querySelector(`.auth-tab[data-tab="${tab}"]`).classList.add('active');
+            document.getElementById(tab + 'Form').classList.add('active');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const user = users.find(u => (u.username.toLowerCase() === username.toLowerCase() || u.email.toLowerCase() === username.toLowerCase()) && u.password === password);
+            
+            if (user) {
+                currentUser = { ...user };
+                saveToStorage();
+                showApp();
+            } else {
+                document.getElementById('loginError').textContent = 'Invalid credentials';
+                document.getElementById('loginError').classList.add('show');
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const confirm = document.getElementById('registerConfirm').value;
+            
+            if (password !== confirm) {
+                document.getElementById('registerError').textContent = 'Passwords do not match';
+                document.getElementById('registerError').classList.add('show');
+                return;
+            }
+            
+            if (users.find(u => u.email.toLowerCase() === email.toLowerCase())) {
+                document.getElementById('registerError').textContent = 'Email already exists';
+                document.getElementById('registerError').classList.add('show');
+                return;
+            }
+            
+            const newUser = {
+                id: 'user_' + Date.now(),
+                username,
+                email,
+                password,
+                avatar: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)].name,
+                status: 'online'
+            };
+            
+            users.push(newUser);
+            currentUser = { ...newUser };
+            saveToStorage();
+            showApp();
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            currentRoom = null;
+            localStorage.removeItem('campusConnectUser');
+            sessionStorage.removeItem('visitedWelcome');
+            showAuth();
+        }
+
+        // Sidebar rendering
+        function renderSidebar() {
+            const roomsList = document.getElementById('roomsList');
+            const categories = {
+                general: { name: 'General', icon: '💬', rooms: [] },
+                academic: { name: 'Academic', icon: '📚', rooms: [] },
+                social: { name: 'Social', icon: '🎮', rooms: [] },
+                clubs: { name: 'Clubs', icon: '🏆', rooms: [] }
+            };
+            
+            ROOMS.forEach(room => {
+                categories[room.category].rooms.push(room);
+            });
+            
+            let html = '';
+            Object.keys(categories).forEach(catKey => {
+                const cat = categories[catKey];
+                html += `
+                    <div class="room-category">
+                        <div class="category-header" onclick="toggleCategory(this)">
+                            <span>${cat.icon} ${cat.name}</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </div>
+                        <div class="category-rooms">
+                `;
+                
+                cat.rooms.forEach(room => {
+                    const isActive = currentRoom === room.id;
+                    const unread = getUnreadCount(room.id);
+                    html += `
+                        <div class="room-item ${isActive ? 'active' : ''}" onclick="joinRoom('${room.id}')">
+                            <div class="room-icon ${room.category}">${room.icon}</div>
+                            <span class="room-name">${room.name}</span>
+                            <span class="room-badge ${unread > 0 ? 'show' : ''}">${unread}</span>
+                        </div>
+                    `;
+                });
+                
+                html += '</div></div>';
+            });
+            
+            roomsList.innerHTML = html;
+        }
+
+        function toggleCategory(header) {
+            header.classList.toggle('collapsed');
+            const rooms = header.nextElementSibling;
+            rooms.style.display = rooms.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function getUnreadCount(roomId) {
+            return 0;
+        }
+
+        // Room functions
+        function joinRoom(roomId) {
+            currentRoom = roomId;
+            const room = ROOMS.find(r => r.id === roomId);
+            
+            document.getElementById('currentRoomName').textContent = room.name;
+            document.getElementById('currentRoomInfo').textContent = `${room.description} • ${getMemberCount(roomId)} members`;
+            
+            const iconEl = document.getElementById('chatRoomIcon');
+            iconEl.className = `chat-room-icon room-icon ${room.category}`;
+            iconEl.textContent = room.icon;
+            
+            renderSidebar();
+            renderMessages();
+            
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.remove('show');
+            }
+        }
+
+        function getMemberCount(roomId) {
+            return Math.floor(Math.random() * 20) + 5;
+        }
+
+        // Messages
+        function renderMessages() {
+            const container = document.getElementById('messagesContainer');
+            
+            if (!currentRoom) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        <h3>Welcome to Campus Connect!</h3>
+                        <p>Select a room from the sidebar to start chatting.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const roomMessages = messages[currentRoom] || SAMPLE_MESSAGES[currentRoom] || [];
+            
+            if (roomMessages.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        <h3>No messages yet</h3>
+                        <p>Be the first to say something!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            roomMessages.forEach(msg => {
+                const user = users.find(u => u.id === msg.userId) || USERS.find(u => u.id === msg.userId);
+                const avatarColor = getAvatarColor(user?.avatar || 'coral');
+                
+                html += `
+                    <div class="message ${msg.userId === currentUser?.id ? 'sent' : 'received'}">
+                        <div class="message-avatar ${avatarColor}">${getInitials(user?.username || 'U')}</div>
+                        <div class="message-content">
+                            <div class="message-header">
+                                <span class="message-username">${user?.username || 'Unknown'}</span>
+                                <span class="message-time">${formatTime(msg.timestamp)}</span>
+                            </div>
+                            <p class="message-text">${msg.content}</p>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const content = input.value.trim();
+            
+            if (!content || !currentRoom) return;
+            
+            const newMessage = {
+                id: Date.now(),
+                userId: currentUser.id,
+                content,
+                timestamp: Date.now()
+            };
+            
+            if (!messages[currentRoom]) {
+                messages[currentRoom] = [];
+            }
+            messages[currentRoom].push(newMessage);
+            saveToStorage();
+            
+            input.value = '';
+            renderMessages();
+            
+            // Simulate response
+            simulateResponse();
+        }
+
+        function simulateResponse() {
+            const responders = USERS.filter(u => u.id !== currentUser.id);
+            const responder = responders[Math.floor(Math.random() * responders.length)];
+            
+            const responses = [
+                'That\'s interesting!',
+                'I totally agree 👍',
+                'Thanks for sharing!',
+                'Nice!',
+                'lol 😂',
+                'Tell me more...',
+                'Really? That\'s cool!'
+            ];
+            
+            setTimeout(() => {
+                document.getElementById('typingIndicator').classList.add('show');
+                
+                setTimeout(() => {
+                    document.getElementById('typingIndicator').classList.remove('show');
+                    
+                    const response = {
+                        id: Date.now(),
+                        userId: responder.id,
+                        content: responses[Math.floor(Math.random() * responses.length)],
+                        timestamp: Date.now()
+                    };
+                    
+                    if (!messages[currentRoom]) {
+                        messages[currentRoom] = [];
+                    }
+                    messages[currentRoom].push(response);
+                    saveToStorage();
+                    renderMessages();
+                }, 1500);
+            }, 500);
+        }
+
+        function handleTyping() {
+            if (!currentRoom) return;
+            
+            // Show typing indicator to self (in real app, this would be broadcast)
+            if (typingTimeout) clearTimeout(typingTimeout);
+        }
+
+        // Online Users
+        function renderOnlineUsers() {
+            const list = document.getElementById('onlineUsersList');
+            const onlineUsers = users.filter(u => u.status === 'online' || u.status === 'away' || u.status === 'busy');
+            
+            document.getElementById('onlineCount').textContent = onlineUsers.length;
+            
+            let html = '';
+            onlineUsers.forEach(user => {
+                const avatarColor = getAvatarColor(user.avatar);
+                html += `
+                    <div class="online-user-item">
+                        <div class="user-avatar small ${avatarColor}">
+                            ${getInitials(user.username)}
+                            <div class="status-dot ${user.status}"></div>
+                        </div>
+                        <div class="online-user-info">
+                            <h4>${user.username}</h4>
+                            <span>${user.status === 'online' ? 'Active now' : user.status}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            list.innerHTML = html;
+        }
+
+        // User Card
+        function updateUserCard() {
+            if (!currentUser) return;
+            
+            const avatarColor = getAvatarColor(currentUser.avatar);
+            const avatarEl = document.getElementById('userAvatar');
+            avatarEl.className = `user-avatar ${avatarColor}`;
+            avatarEl.innerHTML = `<div class="status-dot ${currentUser.status}" id="userStatusDot"></div>`;
+            avatarEl.firstChild ? avatarEl.insertBefore(document.createTextNode(getInitials(currentUser.username)), avatarEl.firstChild) : avatarEl.appendChild(document.createTextNode(getInitials(currentUser.username)));
+            
+            document.getElementById('userDisplayName').textContent = currentUser.username;
+            document.getElementById('userStatusText').textContent = currentUser.status.charAt(0).toUpperCase() + currentUser.status.slice(1);
+        }
+
+        // Profile Modal
+        function showProfileModal() {
+            if (!currentUser) return;
+            
+            const modal = document.getElementById('profileModal');
+            const avatarColor = getAvatarColor(currentUser.avatar);
+            
+            document.getElementById('profileAvatar').className = `profile-avatar-large ${avatarColor}`;
+            document.getElementById('profileAvatar').textContent = getInitials(currentUser.username);
+            document.getElementById('profileName').textContent = currentUser.username;
+            document.getElementById('profileEmail').textContent = currentUser.email;
+            document.getElementById('editName').value = currentUser.username;
+            document.getElementById('editStatus').value = currentUser.status;
+            
+            // Avatar selection
+            const avatarSel = document.getElementById('avatarSelection');
+            let avatarHtml = '';
+            AVATAR_COLORS.forEach(color => {
+                avatarHtml += `
+                    <div class="avatar-option ${color.name === currentUser.avatar ? 'selected' : ''} ${color.class}" 
+                         data-avatar="${color.name}" onclick="selectAvatar('${color.name}')">
+                        ${getInitials(currentUser.username)}
+                    </div>
+                `;
+            });
+            avatarSel.innerHTML = avatarHtml;
+            
+            modal.classList.add('show');
+        }
+
+        function hideProfileModal() {
+            document.getElementById('profileModal').classList.remove('show');
+        }
+
+        function selectAvatar(avatarName) {
+            document.querySelectorAll('.avatar-option').forEach(opt => {
+                opt.classList.toggle('selected', opt.dataset.avatar === avatarName);
+            });
+            currentUser.avatar = avatarName;
+        }
+
+        function saveProfile() {
+            const newName = document.getElementById('editName').value.trim();
+            const newStatus = document.getElementById('editStatus').value;
+            
+            if (newName) currentUser.username = newName;
+            currentUser.status = newStatus;
+            
+            // Update in users array
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            if (userIndex >= 0) {
+                users[userIndex] = { ...currentUser };
+            }
+            
+            saveToStorage();
+            hideProfileModal();
+            updateUserCard();
+            renderSidebar();
+            renderOnlineUsers();
+            renderMessages();
+        }
+
+        // Mobile menu
+        function toggleMobileMenu() {
+            document.getElementById('sidebar').classList.toggle('show');
+        }
+
+        // Helper functions
+        function getAvatarColor(avatarName) {
+            const color = AVATAR_COLORS.find(c => c.name === avatarName);
+            return color ? color.class : 'bg-coral';
+        }
+
+        function getInitials(name) {
+            return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+        }
+
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) return 'Just now';
+            if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+            if (diff < 86400000) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        }
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>
+
+
+
+
+
